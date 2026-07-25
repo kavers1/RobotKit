@@ -230,10 +230,10 @@ OSError: [Errno 19] ENODEV
 >>> i2c.writeto_mem(94,19,pullup)
 
 
->>> from machine import I2C, Pin
->>> i2c = I2C(0, sda=Pin(9), scl=Pin(18), freq=100000)
->>> i2c.scan()
-[21, 39, 64, 94, 106, 112]
+from machine import I2C, Pin
+i2c = I2C(0, sda=Pin(9), scl=Pin(18), freq=100000)
+i2c.scan()
+>>> [21, 39, 64, 94, 106, 112]
 drv1 = b'\x64' 
 drv2 = b'\x68' 
 drv3 = b'\x6C'
@@ -242,25 +242,48 @@ pullup = b'\x00'
 i2c.writeto_mem(94,27,mode)
 i2c.writeto_mem(94,27,pullup)
 i2c.scan()
-[21, 39, 64, 94, 106, 112]
+>>> [21, 39, 64, 94, 106, 112]
 i2c.readfrom_mem(112,0,1)
-b'\x11'
+>>> b'\x11'
 i2c.writeto_mem(112,0,drv1)
 i2c.scan()
-[21, 39, 64, 94, 106, 114]
+>>> [21, 39, 64, 94, 106, 114]
 i2c.readfrom_mem(114,0,1)  
-b'$'
+>>> b'$'
 i2c.scan()                 
-[21, 39, 64, 94, 106, 114]
+>>> [21, 39, 64, 94, 106, 114]
 i2c.writeto_mem(114,0,drv2)
 i2c.scan()                 
-[21, 39, 64, 94, 106, 113]
+>>> [21, 39, 64, 94, 106, 113]
 i2c.writeto_mem(113,0,drv2)
- i2c.scan()                 
-[21, 39, 64, 94, 106, 113]
+i2c.scan()                 
+>>> [21, 39, 64, 94, 106, 113]
 i2c.writeto_mem(113,0,drv3)
 i2c.scan()                 
-[21, 39, 64, 94, 106, 113, 114]
+>>> [21, 39, 64, 94, 106, 113, 114]
 
 i2c.scan()
-[21, 39, 64, 94, 106, 113, 114]
+>>> [21, 39, 64, 94, 106, 113, 114]
+=====================
+
+from machine import I2C, Pin
+i2c = I2C(0, sda=Pin(9), scl=Pin(18), freq=100000)
+i2c.scan()
+drv1 = b'\x64' 
+drv2 = b'\x68' 
+drv3 = b'\x6C'
+mode = b'\x80'
+pullup = b'\x00'
+i2c.writeto_mem(94,19,mode)
+i2c.writeto_mem(94,27,mode)
+i2c.writeto_mem(94,27,pullup)
+i2c.scan()
+i2c.writeto_mem(112,0,drv1)
+i2c.scan()
+i2c.writeto_mem(114,0,drv2)
+i2c.scan()                 
+i2c.writeto_mem(113,0,drv3)
+i2c.scan()                 
+i2c.writeto_mem(94,19,pullup)
+i2c.writeto_mem(94,27,pullup)
+i2c.scan()

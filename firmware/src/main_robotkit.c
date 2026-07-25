@@ -107,19 +107,19 @@
  *   0x15     1    Motor driver 1 control2                  (READ-WRITE)
  *   0x16     2    Motor driver 1 speed1                    (READ-WRITE)
  *   0x18     2    Motor driver 1 speed2                    (READ-WRITE)
- *   0x20     1    Motor driver 2 status                    (READ-ONLY)
- *   0x21     1    Motor driver 2 config                    (READ-WRITE)
- *   0x22     1    Motor driver 2 control1                  (READ-WRITE)
- *   0x23     1    Motor driver 2 control2                  (READ-WRITE)
- *   0x24     2    Motor driver 2 speed1                    (READ-WRITE)
- *   0x26     2    Motor driver 2 speed2                    (READ-WRITE)
-* 
+ *   0x1A     1    Motor driver 2 status                    (READ-ONLY)
+ *   0x1B     1    Motor driver 2 config                    (READ-WRITE)
+ *   0x1C     1    Motor driver 2 control1                  (READ-WRITE)
+ *   0x1D     1    Motor driver 2 control2                  (READ-WRITE)
+ *   0x1E     2    Motor driver 2 speed1                    (READ-WRITE)
+ *   0x20     2    Motor driver 2 speed2                    (READ-WRITE)
+ * 
  *
  * Total: RESULT_BUFFER_SIZE = 39 bytes.
  */
 #define PWRSUPPLY          (3)  /* byte offeset to the power supply indictr*/
 #define PD_OFFSET          (4)  /* byte offset to PD controller registers*/
-#define PD_RW_OFFSET       (9)  /* offset of PD read write registers */
+#define PD_RW_OFFSET       (8)  /* offset of PD read write registers */
 #define PD_SIZE            (15)
 #define DRIVE1_OFFSET      (18) /* byte offset to Drive1 registers */
 #define DRIVE_RW_OFFSET    (1)  /* offset of Drive1 read write registers*/
@@ -147,7 +147,8 @@ typedef struct __attribute__((packed))
 {
     uint8_t fixed : 1;
     uint8_t usb : 1;
-    uint8_t padding : 4;
+    uint8_t PDavailable : 1;
+    uint8_t padding : 3;
     uint8_t enable : 1 ;
     uint8_t reboot : 1 ;
 }  PWR_status_t;
@@ -449,7 +450,7 @@ static void reset_to_bootloader(void)
 
 static int i2c_pos_is_writable(uint8_t pos)
 {
-
+    PRINT("iswritable %d ", pos);
     /// TODO power enable
     if (pos == PWRSUPPLY) return 1;
     if (pos >= PD_OFFSET + PD_RW_OFFSET && 
@@ -458,7 +459,7 @@ static int i2c_pos_is_writable(uint8_t pos)
         pos  < DRIVE1_OFFSET + DRIVE_SIZE) return 1;
     if (pos >= DRIVE2_OFFSET + DRIVE_RW_OFFSET && 
         pos  < DRIVE2_OFFSET + DRIVE_SIZE) return 1;
-     
+    PRINT("NOT");
     return 0;
 }
 
@@ -514,11 +515,13 @@ static void i2c_slave_process(void)
         {
             if (i2c_pos_is_writable(state.slave_position))
             {
+                PRINT("I2C write: 0x%02x = 0x%02x\r\n", state.slave_position, byte);
                 state.raw_data[state.slave_position] = byte;
                 // flag any changes 
                 switch (state.slave_position) {
                 case PWRSUPPLY :
                     state.flags.update_power = 1;
+                    PRINT("I2C write: power enable = %d 0x%02x\r\n", state.data.powersupply.enable,state.raw_data[state.slave_position]);
                 case PD_SELECT :
                     state.flags.update_pd_select = 1;
                     break;
@@ -579,6 +582,7 @@ static void i2c_slave_process(void)
     {
         if (state.slave_position < RESULT_BUFFER_SIZE)
         {
+            PRINT("I2C read: 0x%02x = 0x%02x\r\n", state.slave_position, state.raw_data[state.slave_position]);
             I2C_SendData(I2C1, state.raw_data[state.slave_position++]);
         }
         else
@@ -618,13 +622,16 @@ static void run_Drive1(void){
 
         // set fault bit mode to input or output to write I2C address of DRV8847S
         if (state.data.drv1config.address_mode == 1){
+            PRINT("DRV1 fault pin set to output\r\n");
         /// TODO check init
             GPIO_InitStructure.GPIO_Pin = DRV1_NFAULT_PIN;
             GPIO_InitStructure.GPIO_Mode = GPIO_Mode_Out_PP;
             GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
             GPIO_Init(GPIOB, &GPIO_InitStructure);
+            GPIO_WriteBit(GPIOB, DRV1_NFAULT_PIN , Bit_RESET);
         }
         else {
+            PRINT("DRV1 fault pin set to input\r\n");
             GPIO_InitStructure.GPIO_Pin = DRV1_NFAULT_PIN;
             GPIO_InitStructure.GPIO_Mode = GPIO_Mode_IPU;
             GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
@@ -633,10 +640,15 @@ static void run_Drive1(void){
 
         // set nFault to write if in write address mode on DRV8847S
         if ((state.data.drv1config.set_address == 1) && (state.data.drv1config.address_mode == 1))
+        {
+            PRINT("DRV1 fault pin set to write address\r\n");
             GPIO_WriteBit(GPIOB, DRV1_NFAULT_PIN , Bit_SET);
+        }
         else
+        {
+            PRINT("DRV1 fault pin set to read address\r\n");
             GPIO_WriteBit(GPIOB, DRV1_NFAULT_PIN , Bit_RESET);
-        
+        }
 
         state.flags.update_drv1_config = 0;
     }
@@ -717,12 +729,15 @@ static void run_Drive2(void){
         // set fault bit mode to input or output to write I2C address of DRV8847S
         if (state.data.drv2config.address_mode == 1){
         /// TODO check init
+            PRINT("DRV2 fault pin set to output\r\n");
             GPIO_InitStructure.GPIO_Pin = DRV2_NFAULT_PIN;
             GPIO_InitStructure.GPIO_Mode = GPIO_Mode_Out_PP;
             GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
             GPIO_Init(GPIOB, &GPIO_InitStructure);
+            GPIO_WriteBit(GPIOB, DRV2_NFAULT_PIN , Bit_RESET);
         }
         else {
+            PRINT("DRV2 fault pin set to input\r\n");
             GPIO_InitStructure.GPIO_Pin = DRV2_NFAULT_PIN;
             GPIO_InitStructure.GPIO_Mode = GPIO_Mode_IPU;
             GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
@@ -731,9 +746,15 @@ static void run_Drive2(void){
         
         // set nFault to write if in write address mode on DRV8847S
         if ((state.data.drv2config.set_address == 1) && (state.data.drv2config.address_mode == 1))
+        {
+            PRINT("DRV2 fault pin set to write address\r\n");
             GPIO_WriteBit(GPIOB, DRV2_NFAULT_PIN , Bit_SET);
+        }
         else
+        {
+            PRINT("DRV2 fault pin set to read address\r\n");
             GPIO_WriteBit(GPIOB, DRV2_NFAULT_PIN , Bit_RESET);
+        }
         
 
         state.flags.update_drv2_config = 0;
@@ -808,7 +829,7 @@ static void run_Drive2(void){
 static void run_PD(void){
 /// TODO check if we are connected else return
     if (state.data.powersupply.fixed) return; // if no PD hardware selected return
-    if (state.data.powersupply.enable == 1) {
+    if (state.data.powersupply.PDavailable == 1) {
         if (state.flags.update_pd_select == 1){
             // limit the value range of select and active
             if (state.data.selected > PD_getPDONum() || state.data.selected <= 0) state.data.selected = 1 ;     
@@ -852,8 +873,8 @@ static void run_PD(void){
             state.flags.update_pd_voltage = 0;
         }
     }
-    state.data.powersupply.enable = PD_negotiate();
-    if (state.data.powersupply.enable) {
+    state.data.powersupply.PDavailable = PD_negotiate();
+    if (state.data.powersupply.PDavailable == 1) {
         state.data.numberpdo  = PD_getPDONum();
         state.data.numberpps = PD_getPPSNum();
     }
@@ -875,27 +896,25 @@ static void run_PD(void){
 
 static void run_Power()
 {
+    PRINT("run power enable = %d 0x%02x\r\n", state.data.powersupply.enable,state.raw_data[3]);
     if (state.flags.update_power == 1){
         // reboot requested
         if (state.data.powersupply.reboot) reset_to_bootloader();
 
         // if not reboot then set DRV power enable
         GPIO_WriteBit(GPIOB, PWR_ENABLE_PIN, state.data.powersupply.enable ? Bit_SET : Bit_RESET);
-
-        state.flags.update_pd_select = 0;  // reset update flag
+        PRINT("Power enable: %d ", state.data.powersupply.enable);
+        state.flags.update_power = 0;  // reset update flag
     }
- 
     // read powersupply input and set low bits of powersupply status
     if( GPIO_ReadInputDataBit(GPIOB,ADJ_ENABLE_PIN)) {  // read input of ADJ_ENABLE_PIN
-        state.data.powersupply.fixed = 1;
-        state.data.powersupply.usb = 0;
-    }
-    else{
         state.data.powersupply.fixed = 0;
         state.data.powersupply.usb = 1;
     }
-
-
+    else{
+        state.data.powersupply.fixed = 1;
+        state.data.powersupply.usb = 0;
+    }
 }
 
 /* main */
@@ -962,6 +981,11 @@ int main(void)
     /* init local IO */
 
     PRINT("Robotkit Init done\r\n");
+
+    // turn on power to DRV's
+
+    state.flags.update_power = 1;
+    state.data.powersupply.enable = 1;
     /* Main event loop — all heavy lifting is done in ISRs and DMA;
      * the loop only reacts to flags set by those background mechanisms.
      */
@@ -983,12 +1007,6 @@ int main(void)
         run_Drive2();
         
         Delay_Ms(1000);
-
-        PRINT("TIM1->CH1CVR: %d : %d ", TIM1->CH1CVR, TIM1->CNT);
-        PRINT("TIM1->CH2CVR: %d : %d ", TIM1->CH2CVR, TIM1->CNT);
-        PRINT("\r\n"); // force output flush
-        
-        
     }
 }
 
