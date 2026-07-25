@@ -177,20 +177,90 @@ similar for DRV3/DRV4 but with TIM2
 ##Test code
 
 from machine import I2C, Pin
-i2c_bus = I2C(0, sda=Pin(9), scl=Pin(18), freq=100000)
-i2c_bus.scan()
+i2c = I2C(0, sda=Pin(9), scl=Pin(18), freq=100000)
+i2c.scan()
+i2c.readfrom(21,5)
+i2c.readfrom_mem(94,3,1)
+off =b'\x02'
+on  =b'\x42'
+i2c.writeto_mem(94,3,off)
 
 returns : 
 badge alone
 [21,106] dec
 [15,6A] hex 
-15 = LCD
-6A = Accelero
+
+21  = 0x15 = LCD touch
+33  = 0x21 = IO EXPANDER
+64  = 0x40 = PWM
+94  = 0x5E = CH32X035
+106 = 0x6A = Accelero
+112 : 0x70 = DRV
+
 [21, 33, 64, 94, 106, 112] dec
 [15, 21, 40, 5E, 6A, 70] hex
 
-21 =
+21 = IO EXP???
 40 = PWM
-
+- 42 = IO exp 
 5E = CH32X035
 70
+
+
+drv1 = b'\x64' 
+drv2 = b'\x68' 
+mode = b'\x80'
+pullup = b'\x00'
+
+i2c.writeto_mem(94,19,mode)
+i2c.writeto_mem(94,27,mode)
+i2c.writeto_mem(94,27,pullup)
+i2c.scan()
+>>> [21, 39, 64, 94, 106, 112]
+i2c.readfrom_mem(112,0,1)
+>>> b'\x11'
+i2c.writeto_mem(112,0,drv1)
+i2c.scan()
+i2c.readfrom_mem(114,0,1)  
+>>> b'$'
+OSError: [Errno 19] ENODEV
+>>> i2c.scan()
+[21, 39, 64, 94, 106, 114]
+>>> drv2 =b'\x68'
+>>> i2c.writeto_mem(94,19,pullup)
+
+
+>>> from machine import I2C, Pin
+>>> i2c = I2C(0, sda=Pin(9), scl=Pin(18), freq=100000)
+>>> i2c.scan()
+[21, 39, 64, 94, 106, 112]
+drv1 = b'\x64' 
+drv2 = b'\x68' 
+drv3 = b'\x6C'
+mode = b'\x80'
+pullup = b'\x00'
+i2c.writeto_mem(94,27,mode)
+i2c.writeto_mem(94,27,pullup)
+i2c.scan()
+[21, 39, 64, 94, 106, 112]
+i2c.readfrom_mem(112,0,1)
+b'\x11'
+i2c.writeto_mem(112,0,drv1)
+i2c.scan()
+[21, 39, 64, 94, 106, 114]
+i2c.readfrom_mem(114,0,1)  
+b'$'
+i2c.scan()                 
+[21, 39, 64, 94, 106, 114]
+i2c.writeto_mem(114,0,drv2)
+i2c.scan()                 
+[21, 39, 64, 94, 106, 113]
+i2c.writeto_mem(113,0,drv2)
+ i2c.scan()                 
+[21, 39, 64, 94, 106, 113]
+i2c.writeto_mem(113,0,drv3)
+i2c.scan()                 
+[21, 39, 64, 94, 106, 113, 114]
+
+i2c.scan()
+[21, 39, 64, 94, 106, 113, 114]
