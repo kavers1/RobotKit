@@ -47,12 +47,6 @@
 
 #include "debug.h"
 
-#define USB_MONITOR_PORT GPIOC // PC3: USB Monitor
-/// TODO check
-#define USB_MONITOR_PIN GPIO_Pin_3
-// #define USB_MONITOR_CHANNEL     ADC_Channel_13
-// #define USB_MONITOR_RANK        (3)
-
 #define DRV1_PORT       GPIOB       // PB
 #define ADJ_ENABLE_PIN  GPIO_Pin_1  // PB1
 #define PWR_ENABLE_PIN  GPIO_Pin_4  // PB4
@@ -1063,21 +1057,6 @@ int main(void)
 /* -------------------------------------------------------------------------
  * Interrupt handlers
  * ------------------------------------------------------------------------- */
-
-/* TIM3 Update — fires every 10 ms (configured by Button_Init).
- * Drives the two-sample debounce state machine in Button_Scan().
- */
-void TIM3_IRQHandler(void) __attribute__((interrupt("WCH-Interrupt-fast")));
-void TIM3_IRQHandler(void)
-{
-    if (TIM_GetITStatus(TIM3, TIM_IT_Update) != RESET)
-    {
-        /* Handle button scan */
-//        Button_Scan();
-    }
-    /* Clear interrupt flag */
-    TIM_ClearITPendingBit(TIM3, TIM_IT_Update);
-}
 
 /* Non-Maskable Interrupt — logged for debugging; no recovery attempted. */
 void NMI_Handler(void) __attribute__((interrupt("WCH-Interrupt-fast")));
