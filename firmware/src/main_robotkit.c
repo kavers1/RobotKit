@@ -291,9 +291,7 @@ static void init_Power(void)
     GPIO_InitStructure.GPIO_Mode = GPIO_Mode_IPU;
     GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
     GPIO_Init(GPIOB, &GPIO_InitStructure); // GPIOB
-#ifdef DEBUG
     PRINT("init_Power\r\n");
-#endif
 
     RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOA, ENABLE);
     GPIO_InitStructure.GPIO_Pin = GPIO_Pin_6;
@@ -316,9 +314,7 @@ static void init_Pd(void)
     state.data.current = PD_getPDOMaxCurrent(state.data.active);
     state.data.maxcurrent = PD_getPDOMaxCurrent(state.data.selected);
     state.data.maxvolt = PD_getPDOVoltage(state.data.selected);
-#ifdef DEBUG
     PRINT("init_Pd %d\r\n", rslt);
-#endif
 }
 
 static void init_Drive(void)
@@ -359,9 +355,7 @@ static void init_Drive(void)
 
     /// TODO init pwm drv2
     TIM2_pwm_init();
-#ifdef DEBUG
     PRINT("drive_Init()\r\n");
-#endif
 }
 
 static void IIC_Init(uint32_t bound, uint16_t address)
@@ -425,9 +419,7 @@ static void IIC_Init(uint32_t bound, uint16_t address)
 
     /* enable I2C1 */
     I2C_Cmd(I2C1, ENABLE);
-#ifdef DEBUG
     PRINT("I2C_Init()\r\n");
-#endif
 }
 
 /*
@@ -1030,9 +1022,7 @@ int main(void)
     /* init power */
     init_Power();
     init_Pd(); // setup PD hardware and negotiate initial voltage/current
-#ifdef DEBUG
     PD_printSourceCap();
-#endif
     /* init drive */
     init_Drive();
 
